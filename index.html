@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Superstore Sales Sorting Simulation</title>
+  <meta name="description" content="Interactive simulation and empirical benchmark comparing Iterative Insertion Sort and Recursive Merge Sort on Superstore retail transactions.">
+  <meta property="og:title" content="Superstore Sales Sorting Simulation">
+  <meta property="og:description" content="Interactive simulation and empirical benchmark comparing Iterative Insertion Sort and Recursive Merge Sort on Superstore retail transactions.">
+  <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <main class="main-area">
+    <div class="workspace-wrap">
+      <header class="topbar">
+        <div>
+          <h1>Simulation - Superstore Sales Sorting</h1>
+          <p class="topbar-sub" id="source-subtitle">
+            Studi Kasus 26 · Insertion Sort (Iteratif) vs Merge Sort (Rekursif)
+          </p>
+        </div>
+        <div class="topbar-actions">
+          <button type="button" class="btn-top danger is-hidden" id="btn-reset-data">Reset Data</button>
+          <button type="button" class="btn-top" id="btn-open-manual">Input Manual</button>
+          <button type="button" class="btn-top" id="btn-import-csv">Impor CSV</button>
+          <input type="file" id="csv-file-input" accept=".csv" class="is-hidden">
+        </div>
+      </header>
+
+      <div class="alert-error is-hidden" id="csv-error-banner"></div>
+
+      <div class="top-grid">
+        <section class="card-white card-fixed-h">
+          <div class="table-header">
+            <div>
+              <h2>Data Transaksi Superstore</h2>
+              <p class="table-meta" id="table-count-meta">Menampilkan 0 transaksi</p>
+            </div>
+            <div class="table-filters">
+              <input type="text" id="filter-search" class="filter-input" placeholder="Cari ID / Produk...">
+              <select id="filter-category" class="filter-select" aria-label="Filter Kategori">
+                <option value="ALL">Semua Kategori</option>
+                <option value="Technology">Technology</option>
+                <option value="Office Supplies">Office Supplies</option>
+                <option value="Furniture">Furniture</option>
+              </select>
+              <select id="page-size-select" class="filter-select" aria-label="Baris per halaman">
+                <option value="100">100 / hal</option>
+                <option value="500">500 / hal</option>
+                <option value="1000">1.000 / hal</option>
+                <option value="all">Semua</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Order ID</th>
+                  <th>Order Date</th>
+                  <th>Category</th>
+                  <th>Sub-Category</th>
+                  <th class="num">Sales ($)</th>
+                  <th class="num">Disc</th>
+                </tr>
+              </thead>
+              <tbody id="tx-tbody"></tbody>
+            </table>
+          </div>
+
+          <div class="table-footer">
+            <span id="page-status-text">Halaman 1 dari 1</span>
+            <div>
+              <button type="button" class="btn-mini" id="btn-prev-page">Sebelumnya</button>
+              <button type="button" class="btn-mini" id="btn-next-page">Berikutnya</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="card-white card-fixed-h">
+          <div class="chart-wrap">
+            <canvas id="perf-chart"></canvas>
+          </div>
+
+          <div class="records-block">
+            <div class="records-top">
+              <h2 id="records-title">Records of Average Execution Time (K = 5)</h2>
+              <div class="records-actions">
+                <button type="button" class="btn-mini" id="btn-preset-100-50k">100–50k</button>
+                <button type="button" class="btn-mini" id="btn-download-png" disabled>PNG</button>
+              </div>
+            </div>
+
+            <div class="records-scroll">
+              <table class="records-table">
+                <thead>
+                  <tr>
+                    <th>Input Size</th>
+                    <th>Iterative (ms)</th>
+                    <th>Recursive (ms)</th>
+                  </tr>
+                </thead>
+                <tbody id="records-tbody" class="mono"></tbody>
+              </table>
+            </div>
+
+            <p class="summary-text mono" id="summary-line">
+              Iterative: Insertion Sort · Recursive: Merge Sort
+            </p>
+          </div>
+        </section>
+      </div>
+
+      <section class="card-white viz-card">
+        <div class="viz-header">
+          <div>
+            <h2 id="viz-title">Visualisasi Pengurutan Data Terpilih (0 Data)</h2>
+            <p class="table-meta" id="viz-subtitle">Insertion Sort (Iteratif) · Arah: Ascending</p>
+          </div>
+
+          <div class="viz-controls">
+            <select id="viz-sample-mode" class="filter-select" aria-label="Sampel Visualisasi">
+              <option value="uniform-100">100 Sampel Merata (Seluruh Data)</option>
+              <option value="first-100">100 Data Pertama</option>
+              <option value="first-50">50 Data Pertama</option>
+              <option value="first-25">25 Data Pertama</option>
+              <option value="match-input">Sesuai Input Size (maks. 150)</option>
+            </select>
+
+            <select id="viz-speed" class="filter-select" aria-label="Kecepatan Animasi">
+              <option value="slow">Kecepatan: Lambat (Presentasi)</option>
+              <option value="medium" selected>Kecepatan: Sedang</option>
+              <option value="fast">Kecepatan: Cepat</option>
+            </select>
+
+            <div class="segmented">
+              <button type="button" class="seg-btn active" id="btn-style-bars">Batang Sales</button>
+              <button type="button" class="seg-btn" id="btn-style-tiles">Ubin Nilai</button>
+            </div>
+
+            <button type="button" class="btn-emerald-sm" id="btn-viz-toggle-inline">Mulai Visualisasi</button>
+          </div>
+        </div>
+
+        <div class="viz-status-bar">
+          <div id="viz-step-desc">Siap memvisualisasikan langkah pengurutan data terpilih.</div>
+          <div class="viz-counters mono">
+            <span id="viz-comp-count">Perbandingan: 0</span>
+            <span id="viz-op-count">Pergeseran: 0</span>
+          </div>
+        </div>
+
+        <div class="viz-stage-bars" id="viz-bars-box">
+          <svg id="viz-svg" class="viz-svg" viewBox="0 0 1000 200"></svg>
+        </div>
+
+        <div class="viz-stage-tiles is-hidden" id="viz-tiles-box"></div>
+      </section>
+    </div>
+  </main>
+
+  <aside class="sidebar">
+    <h2>Control Panel</h2>
+
+    <button type="button" class="btn-panel btn-emerald" id="btn-start-viz">Start Visualization</button>
+    <button type="button" class="btn-panel btn-emerald" id="btn-reset-chart">Reset Chart</button>
+
+    <div class="field">
+      <label for="ctrl-multi-sizes">Multi Input Size (pisah koma/spasi)</label>
+      <input type="text" id="ctrl-multi-sizes" class="ctrl-input mono" value="10, 100, 1000, 5000" placeholder="Contoh: 10, 100, 1000">
+      <p class="field-hint mono" id="sizes-hint">4 ukuran: 10, 100, 1.000, 5.000</p>
+      <div class="preset-row">
+        <button type="button" class="preset-btn mono" data-preset="10, 100, 1000">10, 100, 1k</button>
+        <button type="button" class="preset-btn mono" data-preset="10, 50, 100, 500, 1000, 5000, 10000">10..10k</button>
+        <button type="button" class="preset-btn mono" data-preset="100, 500, 1000, 5000, 10000, 25000, 50000">100..50k</button>
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="ctrl-k">K (Loop)</label>
+      <input type="number" id="ctrl-k" class="ctrl-input mono" min="1" max="50" value="5">
+    </div>
+
+    <div class="field-split">
+      <div class="field">
+        <label for="ctrl-scenario">Scenario</label>
+        <select id="ctrl-scenario" class="ctrl-input">
+          <option value="average">Average</option>
+          <option value="best">Best</option>
+          <option value="worst">Worst</option>
+          <option value="incremental">Inkremental</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="ctrl-order">Order</label>
+        <select id="ctrl-order" class="ctrl-input">
+          <option value="asc">Asc</option>
+          <option value="desc">Desc</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="ctrl-viz-algo">Algoritma Visualisasi</label>
+      <select id="ctrl-viz-algo" class="ctrl-input">
+        <option value="insertion">Insertion Sort (Iteratif)</option>
+        <option value="merge">Merge Sort (Rekursif)</option>
+      </select>
+    </div>
+
+    <button type="button" class="btn-panel btn-coral" id="btn-run-iter">Run Iterative</button>
+    <button type="button" class="btn-panel btn-ocean" id="btn-run-rec">Run Recursive</button>
+    <button type="button" class="btn-panel btn-both" id="btn-run-both">Run Both (Iterative + Recursive)</button>
+
+    <div class="legend-box">
+      <h3>Row Index</h3>
+      <div class="legend-item">
+        <span class="swatch swatch-compare"></span>
+        <span>Comparing / Shift</span>
+      </div>
+      <div class="legend-item">
+        <span class="swatch swatch-sorted"></span>
+        <span>Sorted / Merged</span>
+      </div>
+      <div class="legend-item">
+        <span class="swatch swatch-default"></span>
+        <span>Unsorted Sales</span>
+      </div>
+    </div>
+  </aside>
+
+  <div class="modal-backdrop is-hidden" id="manual-modal" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="modal-head">
+        <div>
+          <h2>Input Data Transaksi Manual</h2>
+          <p>Tambahkan baris satu per satu atau masukkan daftar nilai Sales sekaligus.</p>
+        </div>
+        <button type="button" class="btn-close" id="btn-close-modal" aria-label="Tutup">&times;</button>
+      </div>
+
+      <div class="modal-tabs">
+        <button type="button" class="modal-tab-btn active" id="tab-manual-form">Tambah Satu per Satu</button>
+        <button type="button" class="modal-tab-btn" id="tab-manual-batch">Input Cepat (Banyak Data)</button>
+      </div>
+
+      <div class="modal-body">
+        <form id="manual-single-form" class="manual-form-grid">
+          <div class="modal-field">
+            <label for="man-id">Order ID (Opsional)</label>
+            <input type="text" id="man-id" class="modal-input mono" placeholder="MAN-1001">
+          </div>
+          <div class="modal-field">
+            <label for="man-cat">Category</label>
+            <select id="man-cat" class="modal-input">
+              <option value="Technology">Technology</option>
+              <option value="Office Supplies">Office Supplies</option>
+              <option value="Furniture">Furniture</option>
+            </select>
+          </div>
+          <div class="modal-field">
+            <label for="man-sales">Sales ($) *</label>
+            <input type="number" id="man-sales" class="modal-input mono" step="0.01" min="0" placeholder="250.50">
+          </div>
+          <div class="modal-field">
+            <label for="man-disc">Diskon (%)</label>
+            <input type="number" id="man-disc" class="modal-input mono" step="1" min="0" max="100" value="0">
+          </div>
+          <button type="submit" class="btn-emerald-sm">Tambah</button>
+        </form>
+
+        <div id="manual-batch-box" class="field is-hidden">
+          <label for="man-batch-text">Daftar Sales (pisah koma/baris baru) atau format: Category, Sales, Diskon%</label>
+          <textarea id="man-batch-text" rows="3" class="batch-textarea mono">450, 120.5, 890, 35, 2400, 150, 75, 620</textarea>
+          <div class="table-footer">
+            <span>Klik tombol di kanan untuk memasukkan ke daftar pratinjau.</span>
+            <button type="button" class="btn-emerald-sm" id="btn-parse-batch">Masukkan ke Daftar</button>
+          </div>
+        </div>
+
+        <div class="modal-error is-hidden" id="manual-error"></div>
+
+        <div>
+          <div class="table-footer">
+            <strong id="draft-count-label">Daftar Data Manual (0 transaksi)</strong>
+            <button type="button" class="btn-link-danger" id="btn-clear-draft">Kosongkan Daftar</button>
+          </div>
+          <div class="draft-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Order ID</th>
+                  <th>Category</th>
+                  <th class="num">Sales ($)</th>
+                  <th class="num">Disc</th>
+                  <th>Hapus</th>
+                </tr>
+              </thead>
+              <tbody id="draft-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-foot">
+        <button type="button" class="btn-mini" id="btn-cancel-modal">Batal</button>
+        <div>
+          <button type="button" class="btn-apply-append" id="btn-apply-append">Tambahkan ke Tabel Saat Ini</button>
+          <button type="button" class="btn-apply-replace" id="btn-apply-replace">Gunakan Sebagai Dataset Baru</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
